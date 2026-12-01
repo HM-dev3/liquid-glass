@@ -1,0 +1,3059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Liquid Optics Studio — True 3D Liquid Glass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-pure: #000000;
+      --bg-pearl: #0A0A0C;
+      --bg-panel: rgba(10, 10, 12, 0.78);
+      --bg-elevated: rgba(20, 20, 24, 0.72);
+      --border-hairline: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(255, 255, 255, 0.24);
+      --text-primary: #FFFFFF;
+      --text-secondary: #E6E6EA;
+      --text-muted: rgba(230, 230, 234, 0.52);
+      --accent: #7A0F26;
+      --accent-bright: #9E1B3B;
+      --accent-soft: rgba(122, 15, 38, 0.28);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      font-family: var(--font-sans);
+      background: var(--bg-pure);
+      color: var(--text-primary);
+      user-select: none;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      display: block;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px clamp(16px, 3.5vw, 38px) 22px;
+      pointer-events: none;
+      transition: padding-right 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.studio-open .stage {
+      padding-right: clamp(16px, 3.5vw, 38px);
+    }
+
+    @media (min-width: 1120px) {
+      body.studio-open .stage {
+        padding-right: 376px;
+      }
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-bright);
+      box-shadow: 0 0 10px rgba(158, 27, 59, 0.8);
+    }
+
+    .brand-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .bg-switcher {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .bg-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .bg-pill:hover {
+      color: var(--text-primary);
+    }
+
+    .bg-pill.active {
+      background: var(--accent);
+      border-color: var(--accent-bright);
+      color: #FFFFFF;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .telemetry-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .telemetry-chip b {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: all 0.2s ease;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--border-strong);
+      color: #FFFFFF;
+    }
+
+    .tool-btn.active {
+      background: var(--accent);
+      border-color: var(--accent-bright);
+      color: #FFFFFF;
+    }
+
+    .tool-btn.export-trigger {
+      background: rgba(122, 15, 38, 0.88);
+      border-color: var(--accent-bright);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .tool-btn.export-trigger:hover {
+      background: var(--accent-bright);
+    }
+
+    .showcase {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(240px, 1fr));
+      align-items: center;
+      justify-items: center;
+      gap: clamp(28px, 4vw, 56px);
+      padding: 44px 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 980px) {
+      .showcase {
+        grid-template-columns: 1fr;
+        gap: 54px;
+        padding: 36px 0 64px;
+      }
+    }
+
+    .exhibit {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .exhibit-meta {
+      text-align: center;
+      padding: 7px 14px;
+      border-radius: 12px;
+      background: rgba(10, 10, 12, 0.62);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      pointer-events: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .exhibit.selected .exhibit-meta {
+      border-color: var(--accent-bright);
+      background: rgba(122, 15, 38, 0.18);
+    }
+
+    .exhibit-index {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .exhibit.selected .exhibit-index {
+      color: #F4C2CD;
+    }
+
+    .exhibit-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+    }
+
+    .exhibit-spec {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .glass-btn-wrap {
+      position: relative;
+      perspective: 1150px;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+    }
+
+    body.drag-mode .glass-btn-wrap {
+      cursor: grab;
+    }
+
+    body.drag-mode .glass-btn-wrap:active {
+      cursor: grabbing;
+    }
+
+    .caustic-shadow {
+      position: absolute;
+      inset: 6px 8px -18px 8px;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(18px);
+      will-change: transform, opacity;
+    }
+
+    .glass-btn-3d {
+      position: relative;
+      transform-style: preserve-3d;
+      will-change: transform;
+      border: none;
+      background: transparent;
+      padding: 0;
+      outline: none;
+      display: block;
+      cursor: inherit;
+    }
+
+    .depth-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      transform-style: preserve-3d;
+    }
+
+    .refract-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: inherit;
+      pointer-events: none;
+      transform: translateZ(0px);
+    }
+
+    .btn-content {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 11px;
+      padding: 0 22px;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .btn-label {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: #FFFFFF;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      color: #FFFFFF;
+    }
+
+    .btn-prism .btn-icon {
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-hydro .refract-canvas {
+      border-radius: 0;
+    }
+
+    .btn-hydro .btn-icon {
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+    }
+
+    .btn-velvet .btn-label {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .btn-velvet .btn-icon {
+      border-radius: 7px;
+      background: rgba(122, 15, 38, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.38);
+    }
+
+    .bottom-hint {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: none;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .studio-drawer {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      bottom: 16px;
+      width: 344px;
+      border-radius: 18px;
+      background: rgba(10, 10, 12, 0.86);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(0);
+      opacity: 1;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+
+    .studio-drawer.closed {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 720px) {
+      .studio-drawer {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: auto;
+        height: 54vh;
+        transform: translateY(0);
+      }
+
+      .studio-drawer.closed {
+        transform: translateY(calc(100% + 24px));
+      }
+    }
+
+    .studio-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .studio-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .studio-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.18s ease;
+    }
+
+    .studio-close:hover {
+      color: #FFFFFF;
+      border-color: var(--border-strong);
+    }
+
+    .target-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .target-btn {
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+    }
+
+    .target-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .target-btn.active {
+      background: var(--accent);
+      border-color: var(--accent-bright);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .studio-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .tab-btn {
+      padding: 10px 4px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      color: #FFFFFF;
+      border-bottom-color: var(--accent-bright);
+    }
+
+    .studio-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 18px;
+    }
+
+    .studio-body::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .studio-body::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #FFFFFF;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid var(--accent-bright);
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.04);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent-bright);
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      align-items: center;
+    }
+
+    .swatch {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .swatch:hover {
+      transform: scale(1.08);
+    }
+
+    .swatch.active {
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 2px var(--accent-bright);
+    }
+
+    .color-picker-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px dashed rgba(255, 255, 255, 0.35);
+    }
+
+    .color-picker-wrap input[type="color"] {
+      position: absolute;
+      inset: -6px;
+      width: calc(100% + 12px);
+      height: calc(100% + 12px);
+      border: none;
+      cursor: pointer;
+      background: transparent;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      transition: transform 0.2s ease;
+    }
+
+    .switch.on {
+      background: var(--accent-bright);
+    }
+
+    .switch.on::after {
+      transform: translateX(16px);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .preset-btn {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-bright);
+      background: var(--accent-soft);
+      color: #FFFFFF;
+    }
+
+    .action-stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .action-btn {
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.05);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .action-btn:hover {
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .action-btn.primary {
+      grid-column: span 2;
+      background: var(--accent);
+      border-color: var(--accent-bright);
+      font-weight: 600;
+    }
+
+    .action-btn.primary:hover {
+      background: var(--accent-bright);
+    }
+
+    .action-btn.full {
+      grid-column: span 2;
+    }
+
+    .section-divider {
+      height: 1px;
+      background: var(--border-hairline);
+      margin: 2px 0;
+    }
+
+    .export-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .export-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .export-modal {
+      width: min(760px, 100%);
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      background: rgba(10, 10, 12, 0.94);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 32px 84px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+      transform: translateY(12px) scale(0.98);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .export-backdrop.open .export-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .export-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .export-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .export-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #FFFFFF;
+    }
+
+    .export-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .export-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .export-seg {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .export-opt {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .export-opt:hover {
+      color: #FFFFFF;
+    }
+
+    .export-opt.active {
+      background: var(--accent);
+      border-color: var(--accent-bright);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .export-code-wrap {
+      flex: 1;
+      min-height: 220px;
+      max-height: 48vh;
+      overflow: auto;
+      background: #050507;
+      padding: 14px 18px;
+      user-select: text;
+    }
+
+    .export-code-wrap::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .export-code-wrap::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+    }
+
+    .export-code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #E6E6EA;
+      white-space: pre;
+      tab-size: 2;
+    }
+
+    .export-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 18px;
+      border-top: 1px solid var(--border-hairline);
+      background: rgba(10, 10, 12, 0.96);
+    }
+
+    .export-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .export-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(10, 10, 12, 0.92);
+      border: 1px solid var(--accent-bright);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 70;
+      transition: all 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="drag-mode">
+  <canvas id="bg-canvas"></canvas>
+
+  <div class="stage">
+    <header class="top-bar">
+      <div class="brand-pill">
+        <span class="brand-dot"></span>
+        <span class="brand-title">Liquid Optics Studio</span>
+      </div>
+
+      <div class="bg-switcher" role="tablist" aria-label="Stage Background">
+        <button class="bg-pill active" data-bg="0">Swiss Grid</button>
+        <button class="bg-pill" data-bg="1">Test Chart</button>
+        <button class="bg-pill" data-bg="2">Burgundy Silk</button>
+        <button class="bg-pill" data-bg="3">Monochrome</button>
+      </div>
+
+      <div class="top-actions">
+        <div class="telemetry-chip">
+          <span>FPS <b id="tel-fps">60</b></span>
+          <span>IOR <b id="tel-ior">2.40</b></span>
+        </div>
+        <button class="tool-btn active" id="btn-drag-mode">Free Drag</button>
+        <button class="tool-btn" id="btn-reset-pos" style="display: none;">Reset Pos</button>
+        <button class="tool-btn export-trigger" id="btn-open-export">Export Code</button>
+        <button class="tool-btn" id="btn-studio-toggle">Optics Studio</button>
+      </div>
+    </header>
+
+    <main class="showcase">
+      <section class="exhibit selected" data-id="0" id="exhibit-0">
+        <div class="glass-btn-wrap btn-prism" id="wrap-0">
+          <div class="caustic-shadow" id="caustic-0"></div>
+          <button class="glass-btn-3d btn-prism" id="btn-0" aria-label="Prism Lens">
+            <div class="depth-layer depth-3" id="d0-3"></div>
+            <div class="depth-layer depth-2" id="d0-2"></div>
+            <div class="depth-layer depth-1" id="d0-1"></div>
+            <canvas class="refract-canvas" id="canvas-0"></canvas>
+            <div class="btn-content" id="content-0">
+              <span class="btn-label" id="label-0">Prism Lens</span>
+              <span class="btn-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+              </span>
+            </div>
+          </button>
+        </div>
+        <div class="exhibit-meta">
+          <div class="exhibit-index">01 · Crown Glass</div>
+          <div class="exhibit-name">PRISM LENS</div>
+          <div class="exhibit-spec" id="spec-0">IOR 2.40 · Depth 40px</div>
+        </div>
+      </section>
+
+      <section class="exhibit selected" data-id="1" id="exhibit-1">
+        <div class="glass-btn-wrap btn-hydro" id="wrap-1">
+          <div class="caustic-shadow" id="caustic-1"></div>
+          <button class="glass-btn-3d btn-hydro" id="btn-1" aria-label="Hydro Drop">
+            <canvas class="refract-canvas" id="canvas-1"></canvas>
+            <div class="btn-content" id="content-1">
+              <span class="btn-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
+              </span>
+              <span class="btn-label" id="label-1">Hydro Drop</span>
+            </div>
+          </button>
+        </div>
+        <div class="exhibit-meta">
+          <div class="exhibit-index">02 · Blown Liquid</div>
+          <div class="exhibit-name">HYDRO DROP</div>
+          <div class="exhibit-spec" id="spec-1">IOR 2.40 · Depth 40px</div>
+        </div>
+      </section>
+
+      <section class="exhibit selected" data-id="2" id="exhibit-2">
+        <div class="glass-btn-wrap btn-velvet" id="wrap-2">
+          <div class="caustic-shadow" id="caustic-2"></div>
+          <button class="glass-btn-3d btn-velvet" id="btn-2" aria-label="Velvet Crystal">
+            <div class="depth-layer depth-3" id="d2-3"></div>
+            <div class="depth-layer depth-2" id="d2-2"></div>
+            <div class="depth-layer depth-1" id="d2-1"></div>
+            <canvas class="refract-canvas" id="canvas-2"></canvas>
+            <div class="btn-content" id="content-2">
+              <span class="btn-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon><line x1="12" y1="22" x2="12" y2="15.5"></line><polyline points="22 8.5 12 15.5 2 8.5"></polyline></svg>
+              </span>
+              <span class="btn-label" id="label-2">Velvet Crystal</span>
+            </div>
+          </button>
+        </div>
+        <div class="exhibit-meta">
+          <div class="exhibit-index">03 · Chamfered Sapphire</div>
+          <div class="exhibit-name">VELVET CRYSTAL</div>
+          <div class="exhibit-spec" id="spec-2">IOR 2.40 · Depth 40px</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bottom-hint" id="bottom-hint">
+      CLICK ANY BUTTON TO INSPECT · ENABLE FREE DRAG TO TEST REAL-TIME REFRACTION OVER GRID &amp; TYPE
+    </footer>
+  </div>
+
+  <aside class="studio-drawer closed" id="studio-drawer">
+    <div class="studio-header">
+      <span class="studio-title">Optics Studio</span>
+      <button class="studio-close" id="btn-studio-close" aria-label="Close Studio">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+
+    <div class="target-bar">
+      <button class="target-btn active" data-target="all">All</button>
+      <button class="target-btn" data-target="0">1. Prism</button>
+      <button class="target-btn" data-target="1">2. Hydro</button>
+      <button class="target-btn" data-target="2">3. Velvet</button>
+    </div>
+
+    <div class="studio-tabs">
+      <button class="tab-btn active" data-tab="optics">Optics</button>
+      <button class="tab-btn" data-tab="material">Material</button>
+      <button class="tab-btn" data-tab="shape">Shape</button>
+      <button class="tab-btn" data-tab="stage">Stage</button>
+    </div>
+
+    <div class="studio-body">
+      <div class="tab-pane active" id="pane-optics">
+        <div class="control-row">
+          <div class="control-head"><span>Refractive Index (IOR)</span><span class="control-val" id="val-ior">2.40</span></div>
+          <input type="range" id="ctrl-ior" min="1.05" max="2.40" step="0.01">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Glass Thickness / 3D Depth</span><span class="control-val" id="val-thickness">40px</span></div>
+          <input type="range" id="ctrl-thickness" min="4" max="40" step="1">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Bevel Curvature</span><span class="control-val" id="val-bevel">1.00</span></div>
+          <input type="range" id="ctrl-bevel" min="0.10" max="1.00" step="0.01">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Chromatic Dispersion</span><span class="control-val" id="val-dispersion">1.00</span></div>
+          <input type="range" id="ctrl-dispersion" min="0.00" max="1.00" step="0.01">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Surface Frost / Blur</span><span class="control-val" id="val-frost">0.11</span></div>
+          <input type="range" id="ctrl-frost" min="0.00" max="1.00" step="0.01">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Caustic Glow Intensity</span><span class="control-val" id="val-caustic">1.50</span></div>
+          <input type="range" id="ctrl-caustic" min="0.00" max="1.50" step="0.02">
+        </div>
+      </div>
+
+      <div class="tab-pane" id="pane-material">
+        <div class="control-row">
+          <div class="control-head"><span>Glass Tint &amp; Custom Color</span><span class="control-val" id="val-tint">#FFFFFF</span></div>
+          <div class="swatch-grid">
+            <button class="swatch active" data-hex="#FFFFFF" style="background:linear-gradient(135deg,#FFFFFF,#D8DCE3)" title="Clear Crystal"></button>
+            <button class="swatch" data-hex="#F4F4F6" style="background:#F4F4F6" title="Pure White"></button>
+            <button class="swatch" data-hex="#7A0F26" style="background:#7A0F26" title="Deep Burgundy"></button>
+            <button class="swatch" data-hex="#18181D" style="background:#18181D" title="Smoked Obsidian"></button>
+            <button class="swatch" data-hex="#D8C3A5" style="background:#D8C3A5" title="Warm Champagne"></button>
+            <button class="swatch" data-hex="#B8C2CC" style="background:#B8C2CC" title="Cool Silver"></button>
+            <div class="color-picker-wrap" title="Custom Tint">
+              <input type="color" id="ctrl-tint-picker" value="#ffffff">
+            </div>
+          </div>
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Edge Absorption / Tint Density</span><span class="control-val" id="val-tintDensity">0.00</span></div>
+          <input type="range" id="ctrl-tintDensity" min="0.00" max="1.00" step="0.01">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Specular Gloss</span><span class="control-val" id="val-specular">0.00</span></div>
+          <input type="range" id="ctrl-specular" min="0.00" max="2.00" step="0.02">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Fresnel Rim Brightness</span><span class="control-val" id="val-fresnel">0.02</span></div>
+          <input type="range" id="ctrl-fresnel" min="0.00" max="2.00" step="0.02">
+        </div>
+        <div class="section-divider"></div>
+        <div class="toggle-row">
+          <span>Light Follows Cursor</span>
+          <button class="switch" id="ctrl-followCursor" aria-label="Toggle Light Follows Cursor"></button>
+        </div>
+        <div class="control-row" id="row-azimuth">
+          <div class="control-head"><span>Light Azimuth</span><span class="control-val" id="val-lightAzimuth">275°</span></div>
+          <input type="range" id="ctrl-lightAzimuth" min="0" max="360" step="1">
+        </div>
+        <div class="control-row" id="row-elevation">
+          <div class="control-head"><span>Light Elevation</span><span class="control-val" id="val-lightElevation">10°</span></div>
+          <input type="range" id="ctrl-lightElevation" min="10" max="85" step="1">
+        </div>
+      </div>
+
+      <div class="tab-pane" id="pane-shape">
+        <div class="control-row">
+          <div class="control-head"><span>Floating 3D Label</span></div>
+          <input type="text" class="text-input" id="ctrl-label" maxlength="26">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Button Width</span><span class="control-val" id="val-width">272px</span></div>
+          <input type="range" id="ctrl-width" min="160" max="340" step="2">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Button Height</span><span class="control-val" id="val-height">102px</span></div>
+          <input type="range" id="ctrl-height" min="54" max="130" step="2">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Corner Radius</span><span class="control-val" id="val-radius">65px</span></div>
+          <input type="range" id="ctrl-radius" min="8" max="65" step="1">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Text Z-Depth Parallax</span><span class="control-val" id="val-textZ">42px</span></div>
+          <input type="range" id="ctrl-textZ" min="0" max="42" step="1">
+        </div>
+        <div class="section-divider"></div>
+        <div class="control-row">
+          <div class="control-head"><span>3D Tilt Strength</span><span class="control-val" id="val-tiltMax">0°</span></div>
+          <input type="range" id="ctrl-tiltMax" min="0" max="30" step="1">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Spring Stiffness</span><span class="control-val" id="val-stiffness">360</span></div>
+          <input type="range" id="ctrl-stiffness" min="60" max="360" step="5">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Spring Damping</span><span class="control-val" id="val-damping">6</span></div>
+          <input type="range" id="ctrl-damping" min="6" max="34" step="1">
+        </div>
+        <div class="control-row">
+          <div class="control-head"><span>Ripple &amp; Liquid Motion</span><span class="control-val" id="val-liquidMotion">0.45</span></div>
+          <input type="range" id="ctrl-liquidMotion" min="0.00" max="1.50" step="0.05">
+        </div>
+      </div>
+
+      <div class="tab-pane" id="pane-stage">
+        <div class="control-row">
+          <div class="control-head"><span>Quick Optical Presets</span></div>
+          <div class="preset-grid">
+            <button class="preset-btn" data-preset="crown">Crown Glass</button>
+            <button class="preset-btn" data-preset="water">Pure Water Drop</button>
+            <button class="preset-btn" data-preset="sapphire">Burgundy Sapphire</button>
+            <button class="preset-btn" data-preset="quartz">Frosted Quartz</button>
+            <button class="preset-btn" data-preset="heavy" style="grid-column:span 2;">Heavy Crystal</button>
+          </div>
+        </div>
+        <div class="section-divider"></div>
+        <div class="toggle-row">
+          <span>Free Drag Mode</span>
+          <button class="switch on" id="ctrl-drag-switch" aria-label="Toggle Free Drag Mode"></button>
+        </div>
+        <div class="action-stack">
+          <button class="action-btn primary" id="btn-stage-export">Export Button Code</button>
+          <button class="action-btn full" id="btn-copy-json">Copy Config JSON</button>
+          <button class="action-btn" id="btn-reset-current">Reset Current</button>
+          <button class="action-btn" id="btn-reset-all">Reset All</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="export-backdrop" id="export-backdrop" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+    <div class="export-modal">
+      <div class="export-head">
+        <div class="export-title-wrap">
+          <span class="export-title" id="export-modal-title">Export Liquid Glass Code</span>
+          <span class="export-sub">Clean button &amp; WebGL liquid glass engine only — no studio UI</span>
+        </div>
+        <button class="studio-close" id="btn-export-close" aria-label="Close Export Modal">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="export-controls">
+        <div class="export-seg" id="export-target-seg">
+          <button class="export-opt active" data-export-target="all">All 3</button>
+          <button class="export-opt" data-export-target="0">1. Prism</button>
+          <button class="export-opt" data-export-target="1">2. Hydro</button>
+          <button class="export-opt" data-export-target="2">3. Velvet</button>
+        </div>
+        <div class="export-seg" id="export-mode-seg">
+          <button class="export-opt active" data-export-mode="snippet">Component Snippet</button>
+          <button class="export-opt" data-export-mode="standalone">Standalone HTML</button>
+        </div>
+      </div>
+
+      <div class="export-code-wrap">
+        <pre class="export-code" id="export-code-output"></pre>
+      </div>
+
+      <div class="export-foot">
+        <span class="export-meta" id="export-meta"></span>
+        <div class="export-actions">
+          <button class="action-btn" id="btn-export-copy">Copy Code</button>
+          <button class="action-btn" id="btn-export-download" style="background: var(--accent); border-color: var(--accent-bright); font-weight: 600;">Download .html</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Configuration copied to clipboard</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const DEFAULTS = [
+        {
+          id: 0,
+          name: 'Prism Lens',
+          label: 'Prism Lens',
+          ior: 2.40,
+          thickness: 40,
+          bevel: 1.00,
+          dispersion: 1.00,
+          frost: 0.11,
+          caustic: 1.50,
+          tint: '#FFFFFF',
+          tintDensity: 0.00,
+          specular: 0.00,
+          fresnel: 0.02,
+          followCursor: false,
+          lightAzimuth: 275,
+          lightElevation: 10,
+          width: 272,
+          height: 102,
+          radius: 65,
+          textZ: 42,
+          tiltMax: 0,
+          stiffness: 360,
+          damping: 6,
+          liquidMotion: 0.45
+        },
+        {
+          id: 1,
+          name: 'Hydro Drop',
+          label: 'Hydro Drop',
+          ior: 2.40,
+          thickness: 40,
+          bevel: 1.00,
+          dispersion: 1.00,
+          frost: 0.11,
+          caustic: 1.50,
+          tint: '#FFFFFF',
+          tintDensity: 0.00,
+          specular: 0.00,
+          fresnel: 0.02,
+          followCursor: false,
+          lightAzimuth: 275,
+          lightElevation: 10,
+          width: 272,
+          height: 102,
+          radius: 65,
+          textZ: 42,
+          tiltMax: 0,
+          stiffness: 360,
+          damping: 6,
+          liquidMotion: 0.45
+        },
+        {
+          id: 2,
+          name: 'Velvet Crystal',
+          label: 'Velvet Crystal',
+          ior: 2.40,
+          thickness: 40,
+          bevel: 1.00,
+          dispersion: 1.00,
+          frost: 0.11,
+          caustic: 1.50,
+          tint: '#FFFFFF',
+          tintDensity: 0.00,
+          specular: 0.00,
+          fresnel: 0.02,
+          followCursor: false,
+          lightAzimuth: 275,
+          lightElevation: 10,
+          width: 272,
+          height: 102,
+          radius: 65,
+          textZ: 42,
+          tiltMax: 0,
+          stiffness: 360,
+          damping: 6,
+          liquidMotion: 0.45
+        }
+      ];
+
+      const PRESETS = {
+        crown: {
+          ior: 1.52, thickness: 16, bevel: 0.56, dispersion: 0.44, frost: 0.05, caustic: 0.85,
+          tint: '#FFFFFF', tintDensity: 0.10, specular: 1.18, fresnel: 1.08
+        },
+        water: {
+          ior: 1.33, thickness: 22, bevel: 0.82, dispersion: 0.24, frost: 0.00, caustic: 1.25,
+          tint: '#F4F4F6', tintDensity: 0.06, specular: 1.45, fresnel: 1.32
+        },
+        sapphire: {
+          ior: 1.77, thickness: 26, bevel: 0.40, dispersion: 0.54, frost: 0.08, caustic: 1.10,
+          tint: '#7A0F26', tintDensity: 0.68, specular: 1.32, fresnel: 1.22
+        },
+        quartz: {
+          ior: 1.55, thickness: 20, bevel: 0.50, dispersion: 0.18, frost: 0.62, caustic: 0.65,
+          tint: '#E6E6EA', tintDensity: 0.22, specular: 0.82, fresnel: 0.90
+        },
+        heavy: {
+          ior: 2.15, thickness: 32, bevel: 0.36, dispersion: 0.88, frost: 0.02, caustic: 1.30,
+          tint: '#B8C2CC', tintDensity: 0.28, specular: 1.55, fresnel: 1.42
+        }
+      };
+
+      const BUTTON_ICONS = [
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>',
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>',
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon><line x1="12" y1="22" x2="12" y2="15.5"></line><polyline points="22 8.5 12 15.5 2 8.5"></polyline></svg>'
+      ];
+
+      const VARIANT_CLASSES = ['lg-prism', 'lg-hydro', 'lg-velvet'];
+
+      const app = {
+        bgScene: 0,
+        dragMode: true,
+        studioOpen: false,
+        target: 'all',
+        exportTarget: 'all',
+        exportMode: 'snippet',
+        time: 0,
+        fps: 60,
+        dpr: Math.min(window.devicePixelRatio || 1, 2)
+      };
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const n = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      const bgCanvas = document.getElementById('bg-canvas');
+      const bgCtx = bgCanvas.getContext('2d', { alpha: false });
+      let vw = window.innerWidth;
+      let vh = window.innerHeight;
+
+      function resizeBg() {
+        vw = window.innerWidth;
+        vh = window.innerHeight;
+        const scale = Math.min(app.dpr, 1.5);
+        bgCanvas.width = Math.max(1, Math.floor(vw * scale));
+        bgCanvas.height = Math.max(1, Math.floor(vh * scale));
+        bgCtx.setTransform(scale, 0, 0, scale, 0, 0);
+      }
+
+      function renderBackground(t) {
+        const ctx = bgCtx;
+        const w = vw;
+        const h = vh;
+
+        if (app.bgScene === 0) {
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, w, h);
+
+          const pools = [
+            { x: w * 0.22 + Math.sin(t * 0.35) * 65, y: h * 0.44 + Math.cos(t * 0.28) * 45, r: Math.min(w, h) * 0.34, c: 'rgba(122, 15, 38, 0.34)' },
+            { x: w * 0.76 + Math.cos(t * 0.32) * 70, y: h * 0.56 + Math.sin(t * 0.36) * 50, r: Math.min(w, h) * 0.32, c: 'rgba(255, 255, 255, 0.11)' },
+            { x: w * 0.50 + Math.sin(t * 0.24) * 80, y: h * 0.48 + Math.cos(t * 0.30) * 40, r: Math.min(w, h) * 0.26, c: 'rgba(158, 27, 59, 0.22)' }
+          ];
+          for (const p of pools) {
+            const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+            g.addColorStop(0, p.c);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const step = 48;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let x = (w % step) * 0.5; x < w; x += step) {
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+          }
+          for (let y = (h % step) * 0.5; y < h; y += step) {
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+          }
+          ctx.stroke();
+
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const fs = Math.max(44, Math.min(w * 0.105, 138));
+          ctx.font = `800 ${fs}px Inter, sans-serif`;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.fillText('LIQUID OPTICS', w * 0.46, h * 0.40);
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.lineWidth = 1.25;
+          ctx.strokeText('SNELL · FRESNEL', w * 0.46, h * 0.58);
+          ctx.restore();
+
+          const dots = [
+            { x: w * 0.18, y: h * 0.50 + Math.sin(t * 0.8) * 34, r: 18, c: '#FFFFFF' },
+            { x: w * 0.46, y: h * 0.50 + Math.cos(t * 0.7) * 40, r: 22, c: '#9E1B3B' },
+            { x: w * 0.74, y: h * 0.50 + Math.sin(t * 0.65 + 1.2) * 36, r: 16, c: '#E6E6EA' }
+          ];
+          for (const d of dots) {
+            ctx.fillStyle = d.c;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+        } else if (app.bgScene === 1) {
+          ctx.fillStyle = '#0A0A0C';
+          ctx.fillRect(0, 0, w, h);
+
+          const cx = w * 0.46;
+          const cy = h * 0.50;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.lineWidth = 1;
+          for (let r = 40; r < Math.max(w, h) * 0.75; r += 52) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, r + Math.sin(t * 0.4) * 6, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.beginPath();
+          ctx.moveTo(0, cy);
+          ctx.lineTo(w, cy);
+          ctx.moveTo(cx, 0);
+          ctx.lineTo(cx, h);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          const barStart = h * 0.22;
+          for (let i = 0; i < 16; i++) {
+            const x = w * 0.12 + i * 12;
+            ctx.fillRect(x, barStart, 4, 54);
+          }
+
+          ctx.fillStyle = 'rgba(158, 27, 59, 0.85)';
+          ctx.fillRect(w * 0.12, barStart + 64, 184, 3);
+
+          ctx.font = '500 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.fillText('OPTICAL BENCH // ISO-12233 REFRACTION TARGET', w * 0.12, barStart - 12);
+          ctx.fillText('IOR 1.38 — 1.52 — 1.72 // REAL-TIME SDF NORMAL MAP', w * 0.12, h * 0.78);
+
+        } else if (app.bgScene === 2) {
+          ctx.fillStyle = '#080709';
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const ribbons = [
+            { c1: '#7A0F26', c2: '#9E1B3B', yBase: h * 0.36, amp: 76, freq: 0.0038, speed: 0.55, lw: 110 },
+            { c1: '#4A0817', c2: '#B02546', yBase: h * 0.54, amp: 92, freq: 0.0032, speed: -0.45, lw: 130 },
+            { c1: '#C8C8D2', c2: '#FFFFFF', yBase: h * 0.48, amp: 58, freq: 0.0046, speed: 0.65, lw: 26 }
+          ];
+          for (const r of ribbons) {
+            const g = ctx.createLinearGradient(0, 0, w, 0);
+            g.addColorStop(0, r.c1);
+            g.addColorStop(0.5, r.c2);
+            g.addColorStop(1, r.c1);
+            ctx.strokeStyle = g;
+            ctx.lineWidth = r.lw;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            for (let x = -40; x <= w + 40; x += 26) {
+              const y = r.yBase +
+                Math.sin(x * r.freq + t * r.speed) * r.amp +
+                Math.cos(x * r.freq * 1.6 - t * r.speed * 0.6) * (r.amp * 0.35);
+              if (x === -40) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+
+        } else {
+          ctx.fillStyle = '#050507';
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.lineWidth = 1.25;
+          for (let i = 0; i < 18; i++) {
+            const yBase = (h / 17) * i;
+            ctx.strokeStyle = i % 3 === 0 ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.09)';
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 24) {
+              const y = yBase + Math.sin(x * 0.0045 + t * 0.7 + i * 0.45) * 32;
+              if (x === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+        }
+      }
+
+      const glCanvas = document.createElement('canvas');
+      const gl = glCanvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true })
+              || glCanvas.getContext('experimental-webgl', { alpha: true, premultipliedAlpha: false, antialias: true });
+
+      let glProgram = null;
+      let bgTexture = null;
+      const uniforms = {};
+
+      const VERT_SRC = `
+        attribute vec2 a_pos;
+        varying vec2 v_uv;
+        void main() {
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+          v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+        }
+      `;
+
+      const FRAG_SRC = `
+        precision highp float;
+        varying vec2 v_uv;
+
+        uniform sampler2D u_bg;
+        uniform vec4 u_rect;
+        uniform vec2 u_size;
+        uniform vec2 u_pointer;
+        uniform vec2 u_tilt;
+        uniform float u_hover;
+        uniform float u_press;
+        uniform float u_time;
+        uniform float u_type;
+        uniform float u_ior;
+        uniform float u_thickness;
+        uniform float u_bevel;
+        uniform float u_dispersion;
+        uniform float u_frost;
+        uniform float u_caustic;
+        uniform vec3 u_tint;
+        uniform float u_tintDensity;
+        uniform float u_specular;
+        uniform float u_fresnel;
+        uniform vec3 u_lightDir;
+        uniform float u_radiusNorm;
+        uniform float u_liquidMotion;
+        uniform vec4 u_ripple;
+
+        float sdRoundedBox(vec2 p, vec2 b, float r) {
+          vec2 q = abs(p) - b + r;
+          return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+        }
+
+        float shapeSDF(vec2 p, vec2 halfExt, float rad, vec2 ptrP) {
+          if (u_type > 0.5 && u_type < 1.5) {
+            float ang = atan(p.y, p.x);
+            float lm = u_liquidMotion;
+            float wave = (0.011 * sin(ang * 3.0 + u_time * 2.1) + 0.007 * cos(ang * 5.0 - u_time * 2.6)) * lm;
+            float pressWobble = 0.014 * u_press * sin(ang * 4.0 + u_time * 9.0) * lm;
+            float pull = u_hover * 0.032 * lm * exp(-length(p - ptrP) * 2.6);
+            return sdRoundedBox(p, halfExt - 0.042, min(rad, 0.45)) - wave - pressWobble - pull;
+          }
+          return sdRoundedBox(p, halfExt - 0.01, rad);
+        }
+
+        vec3 sampleBg(vec2 uv, float blurAmt) {
+          if (blurAmt < 0.0005) {
+            return texture2D(u_bg, clamp(uv, 0.002, 0.998)).rgb;
+          }
+          vec3 acc = texture2D(u_bg, clamp(uv, 0.002, 0.998)).rgb * 0.28;
+          float r = blurAmt;
+          acc += texture2D(u_bg, clamp(uv + vec2( r,  0.0), 0.002, 0.998)).rgb * 0.12;
+          acc += texture2D(u_bg, clamp(uv + vec2(-r,  0.0), 0.002, 0.998)).rgb * 0.12;
+          acc += texture2D(u_bg, clamp(uv + vec2( 0.0,  r), 0.002, 0.998)).rgb * 0.12;
+          acc += texture2D(u_bg, clamp(uv + vec2( 0.0, -r), 0.002, 0.998)).rgb * 0.12;
+          acc += texture2D(u_bg, clamp(uv + vec2( r*0.7,  r*0.7), 0.002, 0.998)).rgb * 0.06;
+          acc += texture2D(u_bg, clamp(uv + vec2(-r*0.7,  r*0.7), 0.002, 0.998)).rgb * 0.06;
+          acc += texture2D(u_bg, clamp(uv + vec2( r*0.7, -r*0.7), 0.002, 0.998)).rgb * 0.06;
+          acc += texture2D(u_bg, clamp(uv + vec2(-r*0.7, -r*0.7), 0.002, 0.998)).rgb * 0.06;
+          return acc;
+        }
+
+        void main() {
+          float aspect = u_size.x / u_size.y;
+          vec2 p = (v_uv - 0.5) * vec2(aspect, 1.0);
+          vec2 halfExt = vec2(aspect * 0.5, 0.5);
+          vec2 ptrP = (u_pointer - 0.5) * vec2(aspect, 1.0);
+          float rad = min(u_radiusNorm, 0.49);
+
+          float d = shapeSDF(p, halfExt, rad, ptrP);
+          float aa = 0.011;
+          float alpha = 1.0 - smoothstep(-aa, aa, d);
+          if (alpha <= 0.001) discard;
+
+          float eps = 0.004;
+          vec2 grad = vec2(
+            shapeSDF(p + vec2(eps, 0.0), halfExt, rad, ptrP) - shapeSDF(p - vec2(eps, 0.0), halfExt, rad, ptrP),
+            shapeSDF(p + vec2(0.0, eps), halfExt, rad, ptrP) - shapeSDF(p - vec2(0.0, eps), halfExt, rad, ptrP)
+          );
+          grad = normalize(grad + 1e-5);
+
+          float bevelWidth = mix(0.08, 0.42, u_bevel);
+          float edgeDist = clamp(-d / bevelWidth, 0.0, 1.0);
+          float slope = 0.0;
+
+          if (u_type < 0.5) {
+            slope = pow(1.0 - edgeDist, 1.35) * 0.92;
+          } else if (u_type < 1.5) {
+            slope = pow(1.0 - edgeDist, 1.15) * 0.96;
+          } else {
+            slope = (1.0 - smoothstep(0.0, 0.85, edgeDist)) * 0.98;
+          }
+
+          vec3 N = normalize(vec3(grad * slope, sqrt(max(0.06, 1.0 - slope * slope))));
+
+          if (u_type > 0.5 && u_type < 1.5) {
+            float capX = cos(p.x * 7.5 + u_time * 2.1) * sin(p.y * 6.5 - u_time * 1.7);
+            float capY = sin(p.x * 6.5 - u_time * 1.9) * cos(p.y * 7.5 + u_time * 2.0);
+            N = normalize(N + vec3(capX, capY, 0.0) * 0.065 * u_liquidMotion);
+          }
+
+          if (u_ripple.w > 0.001) {
+            vec2 rp = (v_uv - u_ripple.xy) * vec2(aspect, 1.0);
+            float rDist = length(rp);
+            float wave = sin((rDist - u_ripple.z) * 26.0) * exp(-abs(rDist - u_ripple.z) * 6.0) * u_ripple.w * u_liquidMotion;
+            vec2 rDir = normalize(rp + 1e-5);
+            N = normalize(N + vec3(rDir * wave * 0.5, 0.0));
+          }
+
+          vec3 V = normalize(vec3(u_tilt * 0.34, 1.0));
+          float disp = u_dispersion * 0.055;
+
+          vec3 refrR = refract(-V, N, 1.0 / max(1.01, u_ior - disp));
+          vec3 refrG = refract(-V, N, 1.0 / max(1.01, u_ior));
+          vec3 refrB = refract(-V, N, 1.0 / max(1.01, u_ior + disp));
+
+          float thickScale = u_thickness / 16.0;
+          float refrStrength = 0.072 * thickScale;
+          vec2 baseUV = u_rect.xy + v_uv * u_rect.zw;
+
+          if (u_type > 0.5 && u_type < 1.5) {
+            vec2 centerPull = (v_uv - 0.5) * u_rect.zw * (-0.065 * (1.0 - edgeDist * 0.4));
+            baseUV += centerPull;
+          }
+
+          float blurR = u_frost * 0.014;
+          vec3 col;
+          col.r = sampleBg(baseUV + refrR.xy * refrStrength, blurR).r;
+          col.g = sampleBg(baseUV + refrG.xy * refrStrength, blurR).g;
+          col.b = sampleBg(baseUV + refrB.xy * refrStrength, blurR).b;
+
+          float wallFactor = pow(1.0 - edgeDist, 1.45);
+          float opticalPath = mix(0.18, 1.0, wallFactor) * u_tintDensity * (0.65 + 0.35 * thickScale);
+          vec3 beerAbsorb = exp(-(vec3(1.0) - u_tint) * opticalPath * 2.8);
+          col = col * beerAbsorb + u_tint * (opticalPath * 0.24);
+
+          vec3 L1 = normalize(u_lightDir);
+          vec3 H1 = normalize(L1 + V);
+          vec3 L2 = normalize(vec3(-u_lightDir.x, -u_lightDir.y, u_lightDir.z * 0.75));
+          vec3 H2 = normalize(L2 + V);
+
+          float specPow = u_type > 1.5 ? 110.0 : (u_type > 0.5 ? 64.0 : 84.0);
+          float spec1 = pow(max(dot(N, H1), 0.0), specPow) * 1.1 * u_specular;
+          float spec2 = pow(max(dot(N, H2), 0.0), 34.0) * 0.32 * u_specular;
+
+          float NdotV = max(dot(N, V), 0.0);
+          float fresnel = pow(1.0 - NdotV, 3.0) * u_fresnel;
+
+          if (u_type < 0.5) {
+            col += vec3(0.98, 0.99, 1.0) * fresnel * 0.58;
+            col += vec3(1.0) * (spec1 + spec2);
+            float rimLine = smoothstep(0.09, 0.0, abs(edgeDist - 0.08));
+            col += vec3(1.0) * rimLine * 0.28 * u_fresnel;
+          } else if (u_type < 1.5) {
+            float outerMeniscus = smoothstep(0.08, 0.0, abs(edgeDist - 0.06));
+            float innerMeniscus = smoothstep(0.11, 0.0, abs(edgeDist - 0.26));
+            col += vec3(1.0) * (outerMeniscus * 0.45 + innerMeniscus * 0.28) * u_fresnel;
+            col += vec3(0.96, 0.97, 1.0) * fresnel * 0.52;
+            col += vec3(1.0) * (spec1 * 1.25 + spec2 * 0.55);
+            float causticArc = pow(max(dot(N, normalize(vec3(-L1.xy, 0.45))), 0.0), 6.0) * (1.0 - edgeDist);
+            col += mix(vec3(1.0), u_tint, 0.25) * causticArc * 0.28 * u_caustic;
+          } else {
+            float chamferRidge = smoothstep(0.09, 0.0, abs(edgeDist - 0.78));
+            float outerBevel = smoothstep(0.08, 0.0, abs(edgeDist - 0.06));
+            float glintSweep = exp(-pow((p.x * 0.75 + p.y * 0.55 - u_tilt.x * 0.6 - u_tilt.y * 0.35) * 5.0, 2.0));
+            col += mix(vec3(1.0), u_tint, 0.35) * glintSweep * (0.24 + 0.18 * u_hover) * u_specular;
+            col += mix(u_tint, vec3(1.0), 0.55) * fresnel * 0.65;
+            col += vec3(1.0) * (chamferRidge * 0.32 + outerBevel * 0.36) * u_fresnel;
+            col += vec3(1.0, 0.96, 0.97) * (spec1 * 1.15 + spec2 * 0.45);
+          }
+
+          gl_FragColor = vec4(col, alpha);
+        }
+      `;
+
+      function initWebGL() {
+        if (!gl) return false;
+        function compile(type, src) {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+          return s;
+        }
+        const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+        const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+        if (!vs || !fs) return false;
+
+        glProgram = gl.createProgram();
+        gl.attachShader(glProgram, vs);
+        gl.attachShader(glProgram, fs);
+        gl.linkProgram(glProgram);
+        if (!gl.getProgramParameter(glProgram, gl.LINK_STATUS)) return false;
+
+        gl.useProgram(glProgram);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+        const posLoc = gl.getAttribLocation(glProgram, 'a_pos');
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+        bgTexture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, bgTexture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+
+        const names = [
+          'u_bg','u_rect','u_size','u_pointer','u_tilt','u_hover','u_press','u_time','u_type',
+          'u_ior','u_thickness','u_bevel','u_dispersion','u_frost','u_caustic','u_tint',
+          'u_tintDensity','u_specular','u_fresnel','u_lightDir','u_radiusNorm','u_liquidMotion','u_ripple'
+        ];
+        for (const n of names) {
+          uniforms[n] = gl.getUniformLocation(glProgram, n);
+        }
+        return true;
+      }
+
+      const webglReady = initWebGL();
+
+      const buttons = DEFAULTS.map((def, id) => {
+        const exhibit = document.getElementById(`exhibit-${id}`);
+        const wrap = document.getElementById(`wrap-${id}`);
+        const el = document.getElementById(`btn-${id}`);
+        const canvas = document.getElementById(`canvas-${id}`);
+        const ctx = canvas.getContext('2d');
+        const caustic = document.getElementById(`caustic-${id}`);
+        const content = document.getElementById(`content-${id}`);
+        const labelEl = document.getElementById(`label-${id}`);
+        const specEl = document.getElementById(`spec-${id}`);
+        const depths = id === 1 ? [] : [
+          document.getElementById(`d${id}-1`),
+          document.getElementById(`d${id}-2`),
+          document.getElementById(`d${id}-3`)
+        ];
+
+        return {
+          id, exhibit, wrap, el, canvas, ctx, caustic, content, labelEl, specEl, depths,
+          cfg: { ...def },
+          rx: 0, ry: 0, vrX: 0, vrY: 0, targetRx: 0, targetRy: 0,
+          press: 0, vPress: 0, targetPress: 0,
+          hover: 0, targetHover: 0,
+          magX: 0, magY: 0, targetMagX: 0, targetMagY: 0,
+          ptrX: 0.5, ptrY: 0.5,
+          dragX: 0, dragY: 0, isDragging: false, dragStartX: 0, dragStartY: 0, origDragX: 0, origDragY: 0,
+          rippleX: 0.5, rippleY: 0.5, rippleR: 0, rippleAmp: 0,
+          pxW: 1, pxH: 1
+        };
+      });
+
+      function applyButtonLayout(b) {
+        const c = b.cfg;
+        const r = Math.min(c.radius, Math.floor(Math.min(c.width, c.height) / 2));
+        b.wrap.style.width = `${c.width}px`;
+        b.wrap.style.height = `${c.height}px`;
+        b.wrap.style.borderRadius = `${r}px`;
+        b.el.style.width = `${c.width}px`;
+        b.el.style.height = `${c.height}px`;
+        b.el.style.borderRadius = `${r}px`;
+        b.el.setAttribute('aria-label', c.label);
+        b.labelEl.textContent = c.label;
+
+        const [tr, tg, tb] = hexToRgb(c.tint);
+        const r255 = Math.round(tr * 255);
+        const g255 = Math.round(tg * 255);
+        const b255 = Math.round(tb * 255);
+
+        if (b.id === 2) {
+          b.caustic.style.background = `radial-gradient(ellipse at 50% 48%, rgba(${r255},${g255},${b255},0.55) 0%, rgba(255,255,255,0.22) 38%, rgba(0,0,0,0.75) 78%)`;
+        } else if (b.id === 1) {
+          b.caustic.style.background = `radial-gradient(circle at 50% 50%, rgba(255,255,255,0.52) 0%, rgba(${r255},${g255},${b255},0.34) 40%, rgba(0,0,0,0.58) 78%)`;
+        } else {
+          b.caustic.style.background = `radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.48) 0%, rgba(${r255},${g255},${b255},0.28) 38%, rgba(0,0,0,0.62) 76%)`;
+        }
+
+        const dStep = Math.max(2, c.thickness * 0.24);
+        b.depths.forEach((layer, idx) => {
+          const z = -(idx + 1) * dStep;
+          layer.style.transform = `translateZ(${z.toFixed(1)}px)`;
+          layer.style.border = `1.25px solid rgba(${idx === 0 ? 255 : r255}, ${idx === 0 ? 255 : g255}, ${idx === 0 ? 255 : b255}, ${(0.34 - idx * 0.08).toFixed(2)})`;
+          layer.style.background = `rgba(${r255}, ${g255}, ${b255}, ${(0.04 + idx * 0.04 * c.tintDensity).toFixed(2)})`;
+        });
+
+        b.specEl.textContent = `IOR ${c.ior.toFixed(2)} · Depth ${c.thickness}px`;
+      }
+
+      function resizeButtonCanvases() {
+        const scale = Math.min(app.dpr, 2);
+        let maxW = 1, maxH = 1;
+        for (const b of buttons) {
+          const w = Math.max(1, Math.round(b.cfg.width * scale));
+          const h = Math.max(1, Math.round(b.cfg.height * scale));
+          b.canvas.width = w;
+          b.canvas.height = h;
+          b.pxW = w;
+          b.pxH = h;
+          if (w > maxW) maxW = w;
+          if (h > maxH) maxH = h;
+        }
+        if (webglReady) {
+          glCanvas.width = maxW;
+          glCanvas.height = maxH;
+        }
+      }
+
+      function getTargetButtons() {
+        if (app.target === 'all') return buttons;
+        return [buttons[parseInt(app.target, 10)]];
+      }
+
+      function setTarget(t) {
+        app.target = String(t);
+        document.querySelectorAll('.target-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.target === app.target);
+        });
+        buttons.forEach(b => {
+          b.exhibit.classList.toggle('selected', app.target === 'all' || String(b.id) === app.target);
+        });
+        syncStudioUI();
+      }
+
+      function syncStudioUI() {
+        const ref = app.target === 'all' ? buttons[0].cfg : buttons[parseInt(app.target, 10)].cfg;
+        const setSlider = (id, valId, val, suffix = '', fixed = 2) => {
+          document.getElementById(id).value = val;
+          document.getElementById(valId).textContent = fixed > 0 ? `${Number(val).toFixed(fixed)}${suffix}` : `${Math.round(val)}${suffix}`;
+        };
+
+        setSlider('ctrl-ior', 'val-ior', ref.ior, '', 2);
+        setSlider('ctrl-thickness', 'val-thickness', ref.thickness, 'px', 0);
+        setSlider('ctrl-bevel', 'val-bevel', ref.bevel, '', 2);
+        setSlider('ctrl-dispersion', 'val-dispersion', ref.dispersion, '', 2);
+        setSlider('ctrl-frost', 'val-frost', ref.frost, '', 2);
+        setSlider('ctrl-caustic', 'val-caustic', ref.caustic, '', 2);
+
+        document.getElementById('val-tint').textContent = ref.tint.toUpperCase();
+        document.getElementById('ctrl-tint-picker').value = ref.tint;
+        document.querySelectorAll('.swatch').forEach(s => {
+          s.classList.toggle('active', s.dataset.hex.toUpperCase() === ref.tint.toUpperCase());
+        });
+
+        setSlider('ctrl-tintDensity', 'val-tintDensity', ref.tintDensity, '', 2);
+        setSlider('ctrl-specular', 'val-specular', ref.specular, '', 2);
+        setSlider('ctrl-fresnel', 'val-fresnel', ref.fresnel, '', 2);
+
+        const fcBtn = document.getElementById('ctrl-followCursor');
+        fcBtn.classList.toggle('on', ref.followCursor);
+        document.getElementById('row-azimuth').style.opacity = ref.followCursor ? '0.45' : '1';
+        document.getElementById('row-elevation').style.opacity = ref.followCursor ? '0.45' : '1';
+        setSlider('ctrl-lightAzimuth', 'val-lightAzimuth', ref.lightAzimuth, '°', 0);
+        setSlider('ctrl-lightElevation', 'val-lightElevation', ref.lightElevation, '°', 0);
+
+        document.getElementById('ctrl-label').value = ref.label;
+        setSlider('ctrl-width', 'val-width', ref.width, 'px', 0);
+        setSlider('ctrl-height', 'val-height', ref.height, 'px', 0);
+        setSlider('ctrl-radius', 'val-radius', ref.radius, 'px', 0);
+        setSlider('ctrl-textZ', 'val-textZ', ref.textZ, 'px', 0);
+        setSlider('ctrl-tiltMax', 'val-tiltMax', ref.tiltMax, '°', 0);
+        setSlider('ctrl-stiffness', 'val-stiffness', ref.stiffness, '', 0);
+        setSlider('ctrl-damping', 'val-damping', ref.damping, '', 0);
+        setSlider('ctrl-liquidMotion', 'val-liquidMotion', ref.liquidMotion, '', 2);
+
+        document.getElementById('tel-ior').textContent = ref.ior.toFixed(2);
+      }
+
+      function updateProp(key, value, relayout = false) {
+        const targets = getTargetButtons();
+        for (const b of targets) {
+          b.cfg[key] = value;
+          if (relayout) applyButtonLayout(b);
+        }
+        if (relayout) resizeButtonCanvases();
+        syncStudioUI();
+      }
+
+      function buildExportCode(targetKey, mode) {
+        const selected = targetKey === 'all'
+          ? buttons
+          : [buttons[parseInt(targetKey, 10)]];
+
+        const hasPrism = selected.some(b => b.id === 0);
+        const hasHydro = selected.some(b => b.id === 1);
+        const hasVelvet = selected.some(b => b.id === 2);
+        const hasDepth = selected.some(b => b.id !== 1);
+
+        const cssLines = [
+          '.lg-group{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:32px;}',
+          '.lg-wrap{position:relative;perspective:1150px;cursor:pointer;user-select:none;touch-action:none;font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}',
+          '.lg-caustic{position:absolute;inset:6px 8px -18px 8px;border-radius:inherit;pointer-events:none;z-index:0;filter:blur(18px);will-change:transform,opacity;}',
+          '.lg-btn{position:relative;transform-style:preserve-3d;will-change:transform;border:none;background:transparent;padding:0;outline:none;display:block;cursor:inherit;backdrop-filter:blur(var(--lg-blur,6px)) saturate(1.35);-webkit-backdrop-filter:blur(var(--lg-blur,6px)) saturate(1.35);}'
+        ];
+
+        if (hasDepth) {
+          cssLines.push('.lg-depth{position:absolute;inset:0;border-radius:inherit;pointer-events:none;transform-style:preserve-3d;}');
+        }
+
+        cssLines.push(
+          '.lg-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit;pointer-events:none;transform:translateZ(0px);}',
+          '.lg-content{position:relative;z-index:5;width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:11px;padding:0 22px;pointer-events:none;will-change:transform;}',
+          '.lg-label{font-size:15px;font-weight:600;letter-spacing:0.01em;color:#FFFFFF;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,0.55),0 0 18px rgba(255,255,255,0.22);}',
+          '.lg-icon{width:28px;height:28px;flex-shrink:0;display:grid;place-items:center;color:#FFFFFF;}'
+        );
+
+        if (hasPrism) {
+          cssLines.push('.lg-prism .lg-icon{border-radius:50%;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.34);box-shadow:inset 0 1px 2px rgba(255,255,255,0.45);}');
+        }
+        if (hasHydro) {
+          cssLines.push('.lg-hydro .lg-canvas{border-radius:0;}.lg-hydro .lg-icon{filter:drop-shadow(0 2px 6px rgba(0,0,0,0.45));}');
+        }
+        if (hasVelvet) {
+          cssLines.push('.lg-velvet .lg-label{font-size:14px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;}.lg-velvet .lg-icon{border-radius:7px;background:rgba(122,15,38,0.35);border:1px solid rgba(255,255,255,0.28);box-shadow:inset 0 1px 1px rgba(255,255,255,0.38);}');
+        }
+
+        const markupParts = selected.map((b, idx) => {
+          const c = b.cfg;
+          const r = Math.min(c.radius, Math.floor(Math.min(c.width, c.height) / 2));
+          const vClass = VARIANT_CLASSES[b.id];
+          const blurPx = Math.max(2, Math.round(c.frost * 28));
+          const safeLabel = escapeHtml(c.label);
+          const iconHtml = `<span class="lg-icon">${BUTTON_ICONS[b.id]}</span>`;
+          const labelHtml = `<span class="lg-label">${safeLabel}</span>`;
+          const innerContent = b.id === 0 ? `${labelHtml}\n        ${iconHtml}` : `${iconHtml}\n        ${labelHtml}`;
+          const depthHtml = b.id === 1 ? '' : '\n      <div class="lg-depth" data-depth="3"></div>\n      <div class="lg-depth" data-depth="2"></div>\n      <div class="lg-depth" data-depth="1"></div>';
+
+          return [
+            `  <div class="lg-wrap ${vClass}" data-lg-index="${idx}" style="width:${c.width}px;height:${c.height}px;border-radius:${r}px;">`,
+            `    <div class="lg-caustic"></div>`,
+            `    <button type="button" class="lg-btn ${vClass}" aria-label="${safeLabel}" style="width:${c.width}px;height:${c.height}px;border-radius:${r}px;--lg-blur:${blurPx}px;">${depthHtml}`,
+            `      <canvas class="lg-canvas"></canvas>`,
+            `      <div class="lg-content">`,
+            `        ${innerContent}`,
+            `      </div>`,
+            `    </button>`,
+            `  </div>`
+          ].join('\n');
+        });
+
+        const htmlBlock = selected.length > 1
+          ? `<div class="lg-group">\n${markupParts.join('\n')}\n</div>`
+          : markupParts[0].replace(/^  /gm, '');
+
+        const exportConfigs = selected.map(b => ({
+          type: b.id,
+          ior: b.cfg.ior,
+          thickness: b.cfg.thickness,
+          bevel: b.cfg.bevel,
+          dispersion: b.cfg.dispersion,
+          frost: b.cfg.frost,
+          caustic: b.cfg.caustic,
+          tint: b.cfg.tint,
+          tintDensity: b.cfg.tintDensity,
+          specular: b.cfg.specular,
+          fresnel: b.cfg.fresnel,
+          followCursor: b.cfg.followCursor,
+          lightAzimuth: b.cfg.lightAzimuth,
+          lightElevation: b.cfg.lightElevation,
+          width: b.cfg.width,
+          height: b.cfg.height,
+          radius: b.cfg.radius,
+          textZ: b.cfg.textZ,
+          tiltMax: b.cfg.tiltMax,
+          stiffness: b.cfg.stiffness,
+          damping: b.cfg.damping,
+          liquidMotion: b.cfg.liquidMotion
+        }));
+
+        const serializedConfigs = JSON.stringify(exportConfigs).replace(/</g, '\\u003c');
+
+        const exportFrag = `precision highp float;
+varying vec2 v_uv;
+uniform sampler2D u_bg;
+uniform float u_hasBg;
+uniform vec4 u_rect;
+uniform vec2 u_size;
+uniform vec2 u_pointer;
+uniform vec2 u_tilt;
+uniform float u_hover;
+uniform float u_press;
+uniform float u_time;
+uniform float u_type;
+uniform float u_ior;
+uniform float u_thickness;
+uniform float u_bevel;
+uniform float u_dispersion;
+uniform float u_frost;
+uniform float u_caustic;
+uniform vec3 u_tint;
+uniform float u_tintDensity;
+uniform float u_specular;
+uniform float u_fresnel;
+uniform vec3 u_lightDir;
+uniform float u_radiusNorm;
+uniform float u_liquidMotion;
+uniform vec4 u_ripple;
+float sdRoundedBox(vec2 p,vec2 b,float r){
+  vec2 q=abs(p)-b+r;
+  return min(max(q.x,q.y),0.0)+length(max(q,0.0))-r;
+}
+float shapeSDF(vec2 p,vec2 halfExt,float rad,vec2 ptrP){
+  if(u_type>0.5&&u_type<1.5){
+    float ang=atan(p.y,p.x);
+    float lm=u_liquidMotion;
+    float wave=(0.011*sin(ang*3.0+u_time*2.1)+0.007*cos(ang*5.0-u_time*2.6))*lm;
+    float pressWobble=0.014*u_press*sin(ang*4.0+u_time*9.0)*lm;
+    float pull=u_hover*0.032*lm*exp(-length(p-ptrP)*2.6);
+    return sdRoundedBox(p,halfExt-0.042,min(rad,0.45))-wave-pressWobble-pull;
+  }
+  return sdRoundedBox(p,halfExt-0.01,rad);
+}
+vec3 sampleEnv(vec2 uv){
+  vec2 p=uv-0.5;
+  float band1=exp(-pow((p.y+0.26+sin(p.x*5.0+u_time*0.4)*0.05)*7.5,2.0));
+  float band2=exp(-pow((p.y-0.30-cos(p.x*4.0-u_time*0.3)*0.05)*8.5,2.0));
+  float band3=exp(-pow((p.x*0.7+p.y*0.6)*6.5,2.0));
+  float gridX=smoothstep(0.95,1.0,abs(sin(uv.x*42.0)));
+  float gridY=smoothstep(0.95,1.0,abs(sin(uv.y*24.0)));
+  vec3 c=vec3(0.03,0.03,0.04);
+  c+=vec3(0.88,0.90,0.94)*band1*0.62;
+  c+=vec3(0.62,0.11,0.23)*band2*0.48;
+  c+=vec3(0.96,0.97,1.0)*band3*0.26;
+  c+=vec3(0.22,0.22,0.26)*max(gridX,gridY)*0.22;
+  return c;
+}
+vec3 sampleSource(vec2 uv){
+  if(u_hasBg>0.5){
+    return texture2D(u_bg,clamp(uv,0.002,0.998)).rgb;
+  }
+  return sampleEnv(uv);
+}
+vec3 sampleBg(vec2 uv,float blurAmt){
+  if(blurAmt<0.0005){
+    return sampleSource(uv);
+  }
+  vec3 acc=sampleSource(uv)*0.28;
+  float r=blurAmt;
+  acc+=sampleSource(uv+vec2(r,0.0))*0.12;
+  acc+=sampleSource(uv+vec2(-r,0.0))*0.12;
+  acc+=sampleSource(uv+vec2(0.0,r))*0.12;
+  acc+=sampleSource(uv+vec2(0.0,-r))*0.12;
+  acc+=sampleSource(uv+vec2(r*0.7,r*0.7))*0.06;
+  acc+=sampleSource(uv+vec2(-r*0.7,r*0.7))*0.06;
+  acc+=sampleSource(uv+vec2(r*0.7,-r*0.7))*0.06;
+  acc+=sampleSource(uv+vec2(-r*0.7,-r*0.7))*0.06;
+  return acc;
+}
+void main(){
+  float aspect=u_size.x/u_size.y;
+  vec2 p=(v_uv-0.5)*vec2(aspect,1.0);
+  vec2 halfExt=vec2(aspect*0.5,0.5);
+  vec2 ptrP=(u_pointer-0.5)*vec2(aspect,1.0);
+  float rad=min(u_radiusNorm,0.49);
+  float d=shapeSDF(p,halfExt,rad,ptrP);
+  float aa=0.011;
+  float alpha=1.0-smoothstep(-aa,aa,d);
+  if(alpha<=0.001)discard;
+  float eps=0.004;
+  vec2 grad=vec2(
+    shapeSDF(p+vec2(eps,0.0),halfExt,rad,ptrP)-shapeSDF(p-vec2(eps,0.0),halfExt,rad,ptrP),
+    shapeSDF(p+vec2(0.0,eps),halfExt,rad,ptrP)-shapeSDF(p-vec2(0.0,eps),halfExt,rad,ptrP)
+  );
+  grad=normalize(grad+1e-5);
+  float bevelWidth=mix(0.08,0.42,u_bevel);
+  float edgeDist=clamp(-d/bevelWidth,0.0,1.0);
+  float slope=0.0;
+  if(u_type<0.5){
+    slope=pow(1.0-edgeDist,1.35)*0.92;
+  }else if(u_type<1.5){
+    slope=pow(1.0-edgeDist,1.15)*0.96;
+  }else{
+    slope=(1.0-smoothstep(0.0,0.85,edgeDist))*0.98;
+  }
+  vec3 N=normalize(vec3(grad*slope,sqrt(max(0.06,1.0-slope*slope))));
+  if(u_type>0.5&&u_type<1.5){
+    float capX=cos(p.x*7.5+u_time*2.1)*sin(p.y*6.5-u_time*1.7);
+    float capY=sin(p.x*6.5-u_time*1.9)*cos(p.y*7.5+u_time*2.0);
+    N=normalize(N+vec3(capX,capY,0.0)*0.065*u_liquidMotion);
+  }
+  if(u_ripple.w>0.001){
+    vec2 rp=(v_uv-u_ripple.xy)*vec2(aspect,1.0);
+    float rDist=length(rp);
+    float wave=sin((rDist-u_ripple.z)*26.0)*exp(-abs(rDist-u_ripple.z)*6.0)*u_ripple.w*u_liquidMotion;
+    vec2 rDir=normalize(rp+1e-5);
+    N=normalize(N+vec3(rDir*wave*0.5,0.0));
+  }
+  vec3 V=normalize(vec3(u_tilt*0.34,1.0));
+  float disp=u_dispersion*0.055;
+  vec3 refrR=refract(-V,N,1.0/max(1.01,u_ior-disp));
+  vec3 refrG=refract(-V,N,1.0/max(1.01,u_ior));
+  vec3 refrB=refract(-V,N,1.0/max(1.01,u_ior+disp));
+  float thickScale=u_thickness/16.0;
+  float refrStrength=0.072*thickScale;
+  vec2 baseUV=u_hasBg>0.5?(u_rect.xy+v_uv*u_rect.zw):v_uv;
+  if(u_type>0.5&&u_type<1.5){
+    vec2 span=u_hasBg>0.5?u_rect.zw:vec2(1.0);
+    vec2 centerPull=(v_uv-0.5)*span*(-0.065*(1.0-edgeDist*0.4));
+    baseUV+=centerPull;
+  }
+  float blurR=u_frost*0.014;
+  vec3 col;
+  col.r=sampleBg(baseUV+refrR.xy*refrStrength,blurR).r;
+  col.g=sampleBg(baseUV+refrG.xy*refrStrength,blurR).g;
+  col.b=sampleBg(baseUV+refrB.xy*refrStrength,blurR).b;
+  float wallFactor=pow(1.0-edgeDist,1.45);
+  float opticalPath=mix(0.18,1.0,wallFactor)*u_tintDensity*(0.65+0.35*thickScale);
+  vec3 beerAbsorb=exp(-(vec3(1.0)-u_tint)*opticalPath*2.8);
+  col=col*beerAbsorb+u_tint*(opticalPath*0.24);
+  vec3 L1=normalize(u_lightDir);
+  vec3 H1=normalize(L1+V);
+  vec3 L2=normalize(vec3(-u_lightDir.x,-u_lightDir.y,u_lightDir.z*0.75));
+  vec3 H2=normalize(L2+V);
+  float specPow=u_type>1.5?110.0:(u_type>0.5?64.0:84.0);
+  float spec1=pow(max(dot(N,H1),0.0),specPow)*1.1*u_specular;
+  float spec2=pow(max(dot(N,H2),0.0),34.0)*0.32*u_specular;
+  float NdotV=max(dot(N,V),0.0);
+  float fresnel=pow(1.0-NdotV,3.0)*u_fresnel;
+  if(u_type<0.5){
+    col+=vec3(0.98,0.99,1.0)*fresnel*0.58;
+    col+=vec3(1.0)*(spec1+spec2);
+    float rimLine=smoothstep(0.09,0.0,abs(edgeDist-0.08));
+    col+=vec3(1.0)*rimLine*0.28*u_fresnel;
+  }else if(u_type<1.5){
+    float outerMeniscus=smoothstep(0.08,0.0,abs(edgeDist-0.06));
+    float innerMeniscus=smoothstep(0.11,0.0,abs(edgeDist-0.26));
+    col+=vec3(1.0)*(outerMeniscus*0.45+innerMeniscus*0.28)*u_fresnel;
+    col+=vec3(0.96,0.97,1.0)*fresnel*0.52;
+    col+=vec3(1.0)*(spec1*1.25+spec2*0.55);
+    float causticArc=pow(max(dot(N,normalize(vec3(-L1.xy,0.45))),0.0),6.0)*(1.0-edgeDist);
+    col+=mix(vec3(1.0),u_tint,0.25)*causticArc*0.28*u_caustic;
+  }else{
+    float chamferRidge=smoothstep(0.09,0.0,abs(edgeDist-0.78));
+    float outerBevel=smoothstep(0.08,0.0,abs(edgeDist-0.06));
+    float glintSweep=exp(-pow((p.x*0.75+p.y*0.55-u_tilt.x*0.6-u_tilt.y*0.35)*5.0,2.0));
+    col+=mix(vec3(1.0),u_tint,0.35)*glintSweep*(0.24+0.18*u_hover)*u_specular;
+    col+=mix(u_tint,vec3(1.0),0.55)*fresnel*0.65;
+    col+=vec3(1.0)*(chamferRidge*0.32+outerBevel*0.36)*u_fresnel;
+    col+=vec3(1.0,0.96,0.97)*(spec1*1.15+spec2*0.45);
+  }
+  float outAlpha=alpha;
+  if(u_hasBg<0.5){
+    float luma=dot(col,vec3(0.299,0.587,0.114));
+    outAlpha=alpha*clamp(wallFactor*0.76+fresnel*0.65+luma*0.45+u_tintDensity*0.35,0.24,0.96);
+  }
+  gl_FragColor=vec4(col,outAlpha);
+}`;
+
+        const scriptBody = `(() => {
+  'use strict';
+  const CONFIGS = ${serializedConfigs};
+  const VERT = ${JSON.stringify('attribute vec2 a_pos;varying vec2 v_uv;void main(){gl_Position=vec4(a_pos,0.0,1.0);v_uv=vec2(a_pos.x*0.5+0.5,0.5-a_pos.y*0.5);}')};
+  const FRAG = ${JSON.stringify(exportFrag)};
+
+  function hexToRgb(hex) {
+    const clean = hex.replace('#', '');
+    const n = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+
+  let backdropEl = document.querySelector('[data-liquid-backdrop]');
+  window.LiquidGlass = {
+    setBackdrop(el) {
+      backdropEl = el || null;
+    }
+  };
+
+  function boot() {
+    const wraps = Array.from(document.querySelectorAll('.lg-wrap[data-lg-index]'));
+    if (!wraps.length) return;
+
+    const glCanvas = document.createElement('canvas');
+    const gl = glCanvas.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true })
+            || glCanvas.getContext('experimental-webgl', { alpha: true, premultipliedAlpha: false, antialias: true });
+
+    let program = null;
+    let bgTexture = null;
+    const u = {};
+
+    if (gl) {
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+      };
+      const vs = compile(gl.VERTEX_SHADER, VERT);
+      const fs = compile(gl.FRAGMENT_SHADER, FRAG);
+      if (vs && fs) {
+        program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          gl.useProgram(program);
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]), gl.STATIC_DRAW);
+          const posLoc = gl.getAttribLocation(program, 'a_pos');
+          gl.enableVertexAttribArray(posLoc);
+          gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+          bgTexture = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, bgTexture);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+
+          [
+            'u_bg','u_hasBg','u_rect','u_size','u_pointer','u_tilt','u_hover','u_press','u_time','u_type',
+            'u_ior','u_thickness','u_bevel','u_dispersion','u_frost','u_caustic','u_tint',
+            'u_tintDensity','u_specular','u_fresnel','u_lightDir','u_radiusNorm','u_liquidMotion','u_ripple'
+          ].forEach(n => { u[n] = gl.getUniformLocation(program, n); });
+        } else {
+          program = null;
+        }
+      }
+    }
+
+    const items = wraps.map(wrap => {
+      const idx = parseInt(wrap.dataset.lgIndex, 10) || 0;
+      const cfg = CONFIGS[idx] || CONFIGS[0];
+      const el = wrap.querySelector('.lg-btn');
+      const canvas = wrap.querySelector('.lg-canvas');
+      const ctx = canvas.getContext('2d');
+      const caustic = wrap.querySelector('.lg-caustic');
+      const content = wrap.querySelector('.lg-content');
+      const depths = [1, 2, 3].map(n => wrap.querySelector('.lg-depth[data-depth="' + n + '"]')).filter(Boolean);
+
+      const [tr, tg, tb] = hexToRgb(cfg.tint);
+      const r255 = Math.round(tr * 255);
+      const g255 = Math.round(tg * 255);
+      const b255 = Math.round(tb * 255);
+
+      if (cfg.type === 2) {
+        caustic.style.background = 'radial-gradient(ellipse at 50% 48%, rgba(' + r255 + ',' + g255 + ',' + b255 + ',0.55) 0%, rgba(255,255,255,0.22) 38%, rgba(0,0,0,0.75) 78%)';
+      } else if (cfg.type === 1) {
+        caustic.style.background = 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.52) 0%, rgba(' + r255 + ',' + g255 + ',' + b255 + ',0.34) 40%, rgba(0,0,0,0.58) 78%)';
+      } else {
+        caustic.style.background = 'radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.48) 0%, rgba(' + r255 + ',' + g255 + ',' + b255 + ',0.28) 38%, rgba(0,0,0,0.62) 76%)';
+      }
+
+      const dStep = Math.max(2, cfg.thickness * 0.24);
+      depths.forEach((layer, i) => {
+        layer.style.transform = 'translateZ(' + (-(i + 1) * dStep).toFixed(1) + 'px)';
+        layer.style.border = '1.25px solid rgba(' + (i === 0 ? 255 : r255) + ',' + (i === 0 ? 255 : g255) + ',' + (i === 0 ? 255 : b255) + ',' + (0.34 - i * 0.08).toFixed(2) + ')';
+        layer.style.background = 'rgba(' + r255 + ',' + g255 + ',' + b255 + ',' + (0.04 + i * 0.04 * cfg.tintDensity).toFixed(2) + ')';
+      });
+
+      const item = {
+        wrap, el, canvas, ctx, caustic, content, cfg,
+        rgb: [tr, tg, tb],
+        rx: 0, ry: 0, vrX: 0, vrY: 0, targetRx: 0, targetRy: 0,
+        press: 0, vPress: 0, targetPress: 0,
+        hover: 0, targetHover: 0,
+        magX: 0, magY: 0, targetMagX: 0, targetMagY: 0,
+        ptrX: 0.5, ptrY: 0.5,
+        rippleX: 0.5, rippleY: 0.5, rippleR: 0, rippleAmp: 0,
+        pxW: 1, pxH: 1
+      };
+
+      wrap.addEventListener('pointerenter', () => { item.targetHover = 1; });
+      wrap.addEventListener('pointerleave', () => {
+        item.targetHover = 0;
+        item.targetRx = 0;
+        item.targetRy = 0;
+        item.targetPress = 0;
+        item.targetMagX = 0;
+        item.targetMagY = 0;
+      });
+      wrap.addEventListener('pointermove', e => {
+        const rect = wrap.getBoundingClientRect();
+        const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        item.ptrX = nx;
+        item.ptrY = ny;
+        item.targetRy = (nx - 0.5) * 2 * cfg.tiltMax;
+        item.targetRx = -(ny - 0.5) * 2 * cfg.tiltMax;
+        if (cfg.type === 1) {
+          item.targetMagX = (nx - 0.5) * 10 * cfg.liquidMotion;
+          item.targetMagY = (ny - 0.5) * 10 * cfg.liquidMotion;
+        }
+      });
+      wrap.addEventListener('pointerdown', e => {
+        item.targetPress = 1;
+        const rect = wrap.getBoundingClientRect();
+        item.rippleX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        item.rippleY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        item.rippleR = 0.02;
+        item.rippleAmp = 1.0;
+      });
+      const release = () => { item.targetPress = 0; };
+      wrap.addEventListener('pointerup', release);
+      wrap.addEventListener('pointercancel', release);
+
+      return item;
+    });
+
+    function resize() {
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      let maxW = 1, maxH = 1;
+      for (const b of items) {
+        const w = Math.max(1, Math.round(b.cfg.width * scale));
+        const h = Math.max(1, Math.round(b.cfg.height * scale));
+        b.canvas.width = w;
+        b.canvas.height = h;
+        b.pxW = w;
+        b.pxH = h;
+        if (w > maxW) maxW = w;
+        if (h > maxH) maxH = h;
+      }
+      if (program) {
+        glCanvas.width = maxW;
+        glCanvas.height = maxH;
+      }
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    let last = performance.now();
+    let elapsed = 0;
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      elapsed += dt;
+
+      let hasBg = 0;
+      let bgRect = null;
+      if (program && backdropEl) {
+        const ready = (backdropEl.tagName === 'CANVAS' && backdropEl.width > 0)
+          || (backdropEl.tagName === 'IMG' && backdropEl.complete && backdropEl.naturalWidth > 0)
+          || (backdropEl.tagName === 'VIDEO' && backdropEl.readyState >= 2);
+        if (ready) {
+          try {
+            gl.bindTexture(gl.TEXTURE_2D, bgTexture);
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, backdropEl);
+            bgRect = backdropEl.getBoundingClientRect();
+            if (bgRect.width > 0 && bgRect.height > 0) hasBg = 1;
+          } catch (_) {
+            hasBg = 0;
+          }
+        }
+      }
+
+      for (const b of items) {
+        const c = b.cfg;
+        b.vrX += ((b.targetRx - b.rx) * c.stiffness - b.vrX * c.damping) * dt;
+        b.vrY += ((b.targetRy - b.ry) * c.stiffness - b.vrY * c.damping) * dt;
+        b.rx += b.vrX * dt;
+        b.ry += b.vrY * dt;
+
+        b.vPress += ((b.targetPress - b.press) * 260 - b.vPress * 18) * dt;
+        b.press += b.vPress * dt;
+        b.hover += (b.targetHover - b.hover) * Math.min(1, dt * 10);
+        b.magX += (b.targetMagX - b.magX) * Math.min(1, dt * 8);
+        b.magY += (b.targetMagY - b.magY) * Math.min(1, dt * 8);
+
+        if (b.rippleAmp > 0.002) {
+          b.rippleR += dt * 1.4;
+          b.rippleAmp *= Math.pow(0.05, dt);
+        } else {
+          b.rippleAmp = 0;
+        }
+
+        b.wrap.style.transform = 'translate3d(' + b.magX.toFixed(2) + 'px,' + b.magY.toFixed(2) + 'px,0)';
+        const scale = 1 - b.press * 0.036 + b.hover * 0.024;
+        const zShift = -b.press * 12 + b.hover * 6;
+        b.el.style.transform = 'translateZ(' + zShift.toFixed(2) + 'px) rotateX(' + b.rx.toFixed(2) + 'deg) rotateY(' + b.ry.toFixed(2) + 'deg) scale(' + scale.toFixed(4) + ')';
+
+        const px = (b.ry / 16) * (c.textZ * 0.28);
+        const py = -(b.rx / 16) * (c.textZ * 0.28);
+        b.content.style.transform = 'translate3d(' + px.toFixed(2) + 'px,' + py.toFixed(2) + 'px,' + (c.textZ - b.press * 4).toFixed(1) + 'px)';
+
+        const cx = -b.ry * 0.95;
+        const cy = 12 + b.rx * 0.95 - b.press * 6;
+        b.caustic.style.opacity = Math.min(1, c.caustic * 0.65).toFixed(2);
+        b.caustic.style.transform = 'translate3d(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px,-24px) scale(' + (0.95 + b.hover * 0.06 - b.press * 0.08).toFixed(3) + ')';
+
+        if (program) {
+          const rect = b.wrap.getBoundingClientRect();
+          const aspect = rect.width / Math.max(1, rect.height);
+          let lx, ly, lz;
+          if (c.followCursor) {
+            lx = (b.ptrX - 0.5) * aspect * 1.5;
+            ly = (b.ptrY - 0.5) * 1.5;
+            lz = 0.85;
+          } else {
+            const az = (c.lightAzimuth * Math.PI) / 180;
+            const el = (c.lightElevation * Math.PI) / 180;
+            lx = Math.cos(az) * Math.cos(el);
+            ly = Math.sin(az) * Math.cos(el);
+            lz = Math.sin(el);
+          }
+
+          gl.viewport(0, 0, b.pxW, b.pxH);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+
+          gl.uniform1i(u.u_bg, 0);
+          gl.uniform1f(u.u_hasBg, hasBg);
+          if (hasBg && bgRect) {
+            gl.uniform4f(u.u_rect, (rect.left - bgRect.left) / bgRect.width, (rect.top - bgRect.top) / bgRect.height, rect.width / bgRect.width, rect.height / bgRect.height);
+          } else {
+            gl.uniform4f(u.u_rect, 0, 0, 1, 1);
+          }
+          gl.uniform2f(u.u_size, rect.width, rect.height);
+          gl.uniform2f(u.u_pointer, b.ptrX, b.ptrY);
+          gl.uniform2f(u.u_tilt, b.ry / 16, -b.rx / 16);
+          gl.uniform1f(u.u_hover, b.hover);
+          gl.uniform1f(u.u_press, Math.max(0, b.press));
+          gl.uniform1f(u.u_time, elapsed);
+          gl.uniform1f(u.u_type, c.type);
+          gl.uniform1f(u.u_ior, c.ior);
+          gl.uniform1f(u.u_thickness, c.thickness);
+          gl.uniform1f(u.u_bevel, c.bevel);
+          gl.uniform1f(u.u_dispersion, c.dispersion);
+          gl.uniform1f(u.u_frost, c.frost);
+          gl.uniform1f(u.u_caustic, c.caustic);
+          gl.uniform3f(u.u_tint, b.rgb[0], b.rgb[1], b.rgb[2]);
+          gl.uniform1f(u.u_tintDensity, c.tintDensity);
+          gl.uniform1f(u.u_specular, c.specular);
+          gl.uniform1f(u.u_fresnel, c.fresnel);
+          gl.uniform3f(u.u_lightDir, lx, ly, lz);
+          gl.uniform1f(u.u_radiusNorm, Math.min(c.radius / Math.max(1, rect.height), 0.49));
+          gl.uniform1f(u.u_liquidMotion, c.liquidMotion);
+          gl.uniform4f(u.u_ripple, b.rippleX, b.rippleY, b.rippleR, b.rippleAmp);
+
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+          b.ctx.clearRect(0, 0, b.pxW, b.pxH);
+          b.ctx.drawImage(glCanvas, 0, glCanvas.height - b.pxH, b.pxW, b.pxH, 0, 0, b.pxW, b.pxH);
+        }
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();`;
+
+        const closeScript = '<' + '/script>';
+        const snippet = `<style>\n${cssLines.join('\n')}\n</style>\n\n${htmlBlock}\n\n<script>\n${scriptBody}\n${closeScript}`;
+
+        if (mode === 'snippet') {
+          return snippet;
+        }
+
+        const titleName = selected.length === 1 ? escapeHtml(selected[0].cfg.label) : 'Liquid Glass Buttons';
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${titleName}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #000000;
+      padding: 32px;
+    }
+    ${cssLines.join('\n    ')}
+  </style>
+</head>
+<body>
+${htmlBlock}
+<script>
+${scriptBody}
+${closeScript}
+</body>
+</html>`;
+      }
+
+      function refreshExportPreview() {
+        const code = buildExportCode(app.exportTarget, app.exportMode);
+        document.getElementById('export-code-output').textContent = code;
+        const lines = code.split('\n').length;
+        const kb = (new Blob([code]).size / 1024).toFixed(1);
+        const scopeLabel = app.exportTarget === 'all'
+          ? 'All 3 Buttons'
+          : buttons[parseInt(app.exportTarget, 10)].cfg.label;
+        document.getElementById('export-meta').textContent = `${scopeLabel} · ${lines} lines · ${kb} KB`;
+      }
+
+      function openExportModal() {
+        app.exportTarget = app.target;
+        document.querySelectorAll('[data-export-target]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.exportTarget === app.exportTarget);
+        });
+        document.querySelectorAll('[data-export-mode]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.exportMode === app.exportMode);
+        });
+        refreshExportPreview();
+        document.getElementById('export-backdrop').classList.add('open');
+      }
+
+      function closeExportModal() {
+        document.getElementById('export-backdrop').classList.remove('open');
+      }
+
+      function copyText(text, okMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(okMsg),
+            () => fallbackCopy(text, okMsg)
+          );
+        } else {
+          fallbackCopy(text, okMsg);
+        }
+      }
+
+      function fallbackCopy(text, okMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(okMsg);
+        } catch (_) {
+          showToast('Unable to copy to clipboard');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function downloadExport() {
+        const code = buildExportCode(app.exportTarget, app.exportMode);
+        const baseName = app.exportTarget === 'all'
+          ? 'liquid-glass-buttons'
+          : 'liquid-glass-' + buttons[parseInt(app.exportTarget, 10)].cfg.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const suffix = app.exportMode === 'snippet' ? '-snippet.html' : '.html';
+        const filename = `${baseName || 'liquid-glass'}${suffix}`;
+        const blob = new Blob([code], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded ${filename}`);
+      }
+
+      buttons.forEach((b) => {
+        b.wrap.addEventListener('pointerenter', () => {
+          b.targetHover = 1;
+        });
+
+        b.wrap.addEventListener('pointerleave', () => {
+          b.targetHover = 0;
+          b.targetRx = 0;
+          b.targetRy = 0;
+          b.targetPress = 0;
+          b.targetMagX = 0;
+          b.targetMagY = 0;
+        });
+
+        b.wrap.addEventListener('pointermove', (e) => {
+          const rect = b.wrap.getBoundingClientRect();
+          const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+          b.ptrX = nx;
+          b.ptrY = ny;
+
+          if (b.isDragging) {
+            b.dragX = b.origDragX + (e.clientX - b.dragStartX);
+            b.dragY = b.origDragY + (e.clientY - b.dragStartY);
+            document.getElementById('btn-reset-pos').style.display = 'inline-flex';
+          }
+
+          const maxTilt = b.cfg.tiltMax;
+          b.targetRy = (nx - 0.5) * 2 * maxTilt;
+          b.targetRx = -(ny - 0.5) * 2 * maxTilt;
+
+          if (b.id === 1 && !b.isDragging) {
+            b.targetMagX = (nx - 0.5) * 10 * b.cfg.liquidMotion;
+            b.targetMagY = (ny - 0.5) * 10 * b.cfg.liquidMotion;
+          }
+        });
+
+        b.wrap.addEventListener('pointerdown', (e) => {
+          b.wrap.setPointerCapture(e.pointerId);
+          b.targetPress = 1;
+
+          if (app.target !== 'all') {
+            setTarget(String(b.id));
+          }
+
+          const rect = b.wrap.getBoundingClientRect();
+          b.rippleX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          b.rippleY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+          b.rippleR = 0.02;
+          b.rippleAmp = 1.0;
+
+          if (app.dragMode) {
+            b.isDragging = true;
+            b.dragStartX = e.clientX;
+            b.dragStartY = e.clientY;
+            b.origDragX = b.dragX;
+            b.origDragY = b.dragY;
+          }
+        });
+
+        const release = () => {
+          b.targetPress = 0;
+          b.isDragging = false;
+        };
+        b.wrap.addEventListener('pointerup', release);
+        b.wrap.addEventListener('pointercancel', release);
+      });
+
+      document.querySelectorAll('.bg-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.bg-pill').forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+          app.bgScene = parseInt(pill.dataset.bg, 10);
+        });
+      });
+
+      function setDragMode(enabled) {
+        app.dragMode = enabled;
+        document.body.classList.toggle('drag-mode', enabled);
+        document.getElementById('btn-drag-mode').classList.toggle('active', enabled);
+        document.getElementById('ctrl-drag-switch').classList.toggle('on', enabled);
+      }
+
+      document.getElementById('btn-drag-mode').addEventListener('click', () => setDragMode(!app.dragMode));
+      document.getElementById('ctrl-drag-switch').addEventListener('click', () => setDragMode(!app.dragMode));
+
+      document.getElementById('btn-reset-pos').addEventListener('click', () => {
+        buttons.forEach(b => {
+          b.dragX = 0;
+          b.dragY = 0;
+        });
+        document.getElementById('btn-reset-pos').style.display = 'none';
+      });
+
+      function setStudioOpen(open) {
+        app.studioOpen = open;
+        document.body.classList.toggle('studio-open', open);
+        document.getElementById('studio-drawer').classList.toggle('closed', !open);
+        document.getElementById('btn-studio-toggle').classList.toggle('active', open);
+      }
+
+      document.getElementById('btn-studio-toggle').addEventListener('click', () => setStudioOpen(!app.studioOpen));
+      document.getElementById('btn-studio-close').addEventListener('click', () => setStudioOpen(false));
+
+      document.getElementById('btn-open-export').addEventListener('click', openExportModal);
+      document.getElementById('btn-stage-export').addEventListener('click', openExportModal);
+      document.getElementById('btn-export-close').addEventListener('click', closeExportModal);
+      document.getElementById('export-backdrop').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeExportModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeExportModal();
+      });
+
+      document.querySelectorAll('[data-export-target]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          app.exportTarget = btn.dataset.exportTarget;
+          document.querySelectorAll('[data-export-target]').forEach(b => {
+            b.classList.toggle('active', b.dataset.exportTarget === app.exportTarget);
+          });
+          refreshExportPreview();
+        });
+      });
+
+      document.querySelectorAll('[data-export-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          app.exportMode = btn.dataset.exportMode;
+          document.querySelectorAll('[data-export-mode]').forEach(b => {
+            b.classList.toggle('active', b.dataset.exportMode === app.exportMode);
+          });
+          refreshExportPreview();
+        });
+      });
+
+      document.getElementById('btn-export-copy').addEventListener('click', () => {
+        const code = buildExportCode(app.exportTarget, app.exportMode);
+        copyText(code, 'Button code copied to clipboard');
+      });
+
+      document.getElementById('btn-export-download').addEventListener('click', downloadExport);
+
+      document.querySelectorAll('.target-btn').forEach(btn => {
+        btn.addEventListener('click', () => setTarget(btn.dataset.target));
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(`pane-${btn.dataset.tab}`).classList.add('active');
+        });
+      });
+
+      function bindRange(id, key, relayout = false) {
+        document.getElementById(id).addEventListener('input', (e) => {
+          updateProp(key, parseFloat(e.target.value), relayout);
+        });
+      }
+
+      bindRange('ctrl-ior', 'ior', true);
+      bindRange('ctrl-thickness', 'thickness', true);
+      bindRange('ctrl-bevel', 'bevel');
+      bindRange('ctrl-dispersion', 'dispersion');
+      bindRange('ctrl-frost', 'frost');
+      bindRange('ctrl-caustic', 'caustic');
+      bindRange('ctrl-tintDensity', 'tintDensity', true);
+      bindRange('ctrl-specular', 'specular');
+      bindRange('ctrl-fresnel', 'fresnel');
+      bindRange('ctrl-lightAzimuth', 'lightAzimuth');
+      bindRange('ctrl-lightElevation', 'lightElevation');
+      bindRange('ctrl-width', 'width', true);
+      bindRange('ctrl-height', 'height', true);
+      bindRange('ctrl-radius', 'radius', true);
+      bindRange('ctrl-textZ', 'textZ');
+      bindRange('ctrl-tiltMax', 'tiltMax');
+      bindRange('ctrl-stiffness', 'stiffness');
+      bindRange('ctrl-damping', 'damping');
+      bindRange('ctrl-liquidMotion', 'liquidMotion');
+
+      document.getElementById('ctrl-label').addEventListener('input', (e) => {
+        updateProp('label', e.target.value, true);
+      });
+
+      document.querySelectorAll('.swatch').forEach(s => {
+        s.addEventListener('click', () => updateProp('tint', s.dataset.hex, true));
+      });
+
+      document.getElementById('ctrl-tint-picker').addEventListener('input', (e) => {
+        updateProp('tint', e.target.value.toUpperCase(), true);
+      });
+
+      document.getElementById('ctrl-followCursor').addEventListener('click', () => {
+        const ref = app.target === 'all' ? buttons[0].cfg : buttons[parseInt(app.target, 10)].cfg;
+        updateProp('followCursor', !ref.followCursor);
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+          for (const b of getTargetButtons()) {
+            Object.assign(b.cfg, p);
+            applyButtonLayout(b);
+          }
+          resizeButtonCanvases();
+          syncStudioUI();
+          showToast(`Applied "${btn.textContent}" preset`);
+        });
+      });
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      document.getElementById('btn-copy-json').addEventListener('click', () => {
+        const payload = buttons.map(b => b.cfg);
+        copyText(JSON.stringify(payload, null, 2), 'Config JSON copied to clipboard');
+      });
+
+      document.getElementById('btn-reset-current').addEventListener('click', () => {
+        for (const b of getTargetButtons()) {
+          b.cfg = { ...DEFAULTS[b.id] };
+          b.dragX = 0;
+          b.dragY = 0;
+          applyButtonLayout(b);
+        }
+        resizeButtonCanvases();
+        syncStudioUI();
+        showToast('Reset current target');
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        for (const b of buttons) {
+          b.cfg = { ...DEFAULTS[b.id] };
+          b.dragX = 0;
+          b.dragY = 0;
+          applyButtonLayout(b);
+        }
+        document.getElementById('btn-reset-pos').style.display = 'none';
+        resizeButtonCanvases();
+        syncStudioUI();
+        showToast('All buttons reset to defaults');
+      });
+
+      const telFps = document.getElementById('tel-fps');
+      let lastTime = performance.now();
+      let frameCount = 0;
+      let fpsTimer = 0;
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        app.time += dt;
+
+        frameCount++;
+        fpsTimer += dt;
+        if (fpsTimer >= 0.4) {
+          app.fps = Math.round(frameCount / fpsTimer);
+          telFps.textContent = app.fps;
+          frameCount = 0;
+          fpsTimer = 0;
+        }
+
+        renderBackground(app.time);
+
+        if (webglReady) {
+          gl.bindTexture(gl.TEXTURE_2D, bgTexture);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bgCanvas);
+        }
+
+        for (const b of buttons) {
+          const c = b.cfg;
+          b.vrX += ((b.targetRx - b.rx) * c.stiffness - b.vrX * c.damping) * dt;
+          b.vrY += ((b.targetRy - b.ry) * c.stiffness - b.vrY * c.damping) * dt;
+          b.rx += b.vrX * dt;
+          b.ry += b.vrY * dt;
+
+          b.vPress += ((b.targetPress - b.press) * 260 - b.vPress * 18) * dt;
+          b.press += b.vPress * dt;
+          b.hover += (b.targetHover - b.hover) * Math.min(1, dt * 10);
+
+          b.magX += (b.targetMagX - b.magX) * Math.min(1, dt * 8);
+          b.magY += (b.targetMagY - b.magY) * Math.min(1, dt * 8);
+
+          if (b.rippleAmp > 0.002) {
+            b.rippleR += dt * 1.4;
+            b.rippleAmp *= Math.pow(0.05, dt);
+          } else {
+            b.rippleAmp = 0;
+          }
+
+          b.wrap.style.transform = `translate3d(${(b.dragX + b.magX).toFixed(2)}px, ${(b.dragY + b.magY).toFixed(2)}px, 0)`;
+
+          const scale = 1 - b.press * 0.036 + b.hover * 0.024;
+          const zShift = -b.press * 12 + b.hover * 6;
+          b.el.style.transform = `translateZ(${zShift.toFixed(2)}px) rotateX(${b.rx.toFixed(2)}deg) rotateY(${b.ry.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+
+          const px = (b.ry / 16) * (c.textZ * 0.28);
+          const py = -(b.rx / 16) * (c.textZ * 0.28);
+          b.content.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, ${(c.textZ - b.press * 4).toFixed(1)}px)`;
+
+          const cx = -b.ry * 0.95;
+          const cy = 12 + b.rx * 0.95 - b.press * 6;
+          b.caustic.style.opacity = Math.min(1, c.caustic * 0.65).toFixed(2);
+          b.caustic.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, -24px) scale(${(0.95 + b.hover * 0.06 - b.press * 0.08).toFixed(3)})`;
+
+          if (webglReady) {
+            const rect = b.wrap.getBoundingClientRect();
+            const aspect = rect.width / Math.max(1, rect.height);
+            let lx, ly, lz;
+            if (c.followCursor) {
+              lx = (b.ptrX - 0.5) * aspect * 1.5;
+              ly = (b.ptrY - 0.5) * 1.5;
+              lz = 0.85;
+            } else {
+              const az = (c.lightAzimuth * Math.PI) / 180;
+              const el = (c.lightElevation * Math.PI) / 180;
+              lx = Math.cos(az) * Math.cos(el);
+              ly = Math.sin(az) * Math.cos(el);
+              lz = Math.sin(el);
+            }
+
+            const [tr, tg, tb] = hexToRgb(c.tint);
+
+            gl.viewport(0, 0, b.pxW, b.pxH);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+
+            gl.uniform1i(uniforms.u_bg, 0);
+            gl.uniform4f(uniforms.u_rect, rect.left / vw, rect.top / vh, rect.width / vw, rect.height / vh);
+            gl.uniform2f(uniforms.u_size, rect.width, rect.height);
+            gl.uniform2f(uniforms.u_pointer, b.ptrX, b.ptrY);
+            gl.uniform2f(uniforms.u_tilt, b.ry / 16, -b.rx / 16);
+            gl.uniform1f(uniforms.u_hover, b.hover);
+            gl.uniform1f(uniforms.u_press, Math.max(0, b.press));
+            gl.uniform1f(uniforms.u_time, app.time);
+            gl.uniform1f(uniforms.u_type, b.id);
+            gl.uniform1f(uniforms.u_ior, c.ior);
+            gl.uniform1f(uniforms.u_thickness, c.thickness);
+            gl.uniform1f(uniforms.u_bevel, c.bevel);
+            gl.uniform1f(uniforms.u_dispersion, c.dispersion);
+            gl.uniform1f(uniforms.u_frost, c.frost);
+            gl.uniform1f(uniforms.u_caustic, c.caustic);
+            gl.uniform3f(uniforms.u_tint, tr, tg, tb);
+            gl.uniform1f(uniforms.u_tintDensity, c.tintDensity);
+            gl.uniform1f(uniforms.u_specular, c.specular);
+            gl.uniform1f(uniforms.u_fresnel, c.fresnel);
+            gl.uniform3f(uniforms.u_lightDir, lx, ly, lz);
+            gl.uniform1f(uniforms.u_radiusNorm, Math.min(c.radius / Math.max(1, rect.height), 0.49));
+            gl.uniform1f(uniforms.u_liquidMotion, c.liquidMotion);
+            gl.uniform4f(uniforms.u_ripple, b.rippleX, b.rippleY, b.rippleR, b.rippleAmp);
+
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+            b.ctx.clearRect(0, 0, b.pxW, b.pxH);
+            b.ctx.drawImage(glCanvas, 0, glCanvas.height - b.pxH, b.pxW, b.pxH, 0, 0, b.pxW, b.pxH);
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('resize', () => {
+        resizeBg();
+        resizeButtonCanvases();
+      });
+
+      buttons.forEach(applyButtonLayout);
+      resizeBg();
+      resizeButtonCanvases();
+      setDragMode(app.dragMode);
+      setStudioOpen(app.studioOpen);
+      setTarget(app.target);
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
