@@ -6,6 +6,13 @@
 [![Dependencies: 0](https://img.shields.io/badge/Dependencies-0-0A0A0C.svg)](#quick-start)
 [![Engine: WebGL](https://img.shields.io/badge/Engine-WebGL-10B981.svg)](#features)
 
+<p align="center">
+  <a href="https://buymeacoffee.com/Lite.Wallpaper">
+    <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20this%20project-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black&labelColor=0b0b0b" alt="Buy Me a Coffee" height="48" />
+  </a>
+  <br />
+  <sub>Free and open source. If this project helps you, a coffee keeps it growing. Thank you!</sub>
+</p>
 ![Liquid Glass Studio](assets/01-studio-ui.jpg)
 
 ## Launch film
@@ -63,3 +70,17 @@ No build step, no npm install, no network requests.
 ## License
 
 MIT, see [LICENSE](LICENSE). Free for personal and commercial use.
+
+---
+
+## Support the Project
+
+This project is free and open source, built and maintained independently. If it saves you time or you simply enjoy it, you can support its development with a coffee. Every contribution, big or small, directly funds new features, testing and maintenance.
+
+<p align="center">
+  <a href="https://buymeacoffee.com/Lite.Wallpaper">
+    <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Support%20this%20project-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black&labelColor=0b0b0b" alt="Buy Me a Coffee" height="52" />
+  </a>
+</p>
+
+**Thank you very much to everyone who supports this work, shares it, reports issues or leaves a star. You make it possible.**
